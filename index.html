@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دليل تجهيز اللابتوب الجديد</title>
+<meta name="claude:search" content="دليل عربي لتجهيز لابتوب ويندوز 10 أو 11 جديد. خطوات مرتبة مع أكواد PowerShell قابلة للنسخ، واختيار البرامج، ومتابعة التقدم.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#14213d;--mut:#55627a;--line:#d5ddea;--acc:#1456d9;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1726;--card:#182338;--ink:#e8eefb;--mut:#a5b2ca;--line:#2c3a57;--acc:#7eaaff;--on:#0f1726}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1726;--card:#182338;--ink:#e8eefb;--mut:#a5b2ca;--line:#2c3a57;--acc:#7eaaff;--on:#0f1726}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:2rem}h2{font-size:1.15rem;margin:0}
+p{margin:6px 0;color:var(--mut)}
+progress{width:100%;height:12px;accent-color:var(--acc)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.h{display:flex;gap:10px;align-items:center}.h input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+button{font:600 .95rem "IBM Plex Sans Arabic",Tahoma,sans-serif;background:var(--acc);color:var(--on);border:0;border-radius:8px;padding:7px 16px;cursor:pointer;margin:6px 0 0 6px}
+pre{direction:ltr;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:320px;font:13px/1.6 Consolas,monospace;margin:8px 0 0}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin:8px 0}
+ul{margin:6px 0;padding-inline-start:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>جهّز لابتوبك الجديد</h1>
+<button onclick="const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark'">الوضع الغامق / الفاتح</button>
+<p>اتبع الخطوات بالترتيب وضع علامة على كل خطوة تنتهي منها. الدليل لويندوز 10 و11.</p>
+<p><b>لتشغيل أي كود:</b> اضغط زر Windows بالماوس الأيمن، اختر Terminal (Admin) أو Windows PowerShell (Admin)، ثم الصق الكود واضغط Enter.</p>
+<progress id="bar" value="0" max="1"></progress>
+<p id="count"></p>
+<div id="steps"></div>
+</main>
+<script type="text/plain" id="full">$ErrorActionPreference = "Continue"
+
+Write-Host "=== 1. Checking winget ===" -ForegroundColor Cyan
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Error "winget is not available. Update 'App Installer' from Microsoft Store first."
+} else {
+    function Install-WingetPkg {
+        param([string]$Id)
+        Write-Host "Installing $Id..." -ForegroundColor Yellow
+        winget install --id $Id --exact --source winget --accept-package-agreements --accept-source-agreements --silent
+    }
+
+    Write-Host "=== 2. Core Runtimes ===" -ForegroundColor Cyan
+    Install-WingetPkg "Microsoft.VCRedist.2015+.x64"
+    Install-WingetPkg "Microsoft.VCRedist.2015+.x86"
+
+    Write-Host "=== 3. Desktop Icons ===" -ForegroundColor Cyan
+    $p = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel"
+    if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+    # This PC, Recycle Bin, Control Panel, User Files, Network
+    "{20D04FE0-3AEA-1069-A2D8-08002B30309D}","{645FF040-5081-101B-9F08-00AA002F954E}","{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}","{59031a47-3f72-44a7-89c5-5595fe6b30ee}","{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}" |
+        ForEach-Object { Set-ItemProperty -Path $p -Name $_ -Value 0 -Type DWord }
+
+    Write-Host "=== 4. Explorer Tweaks ===" -ForegroundColor Cyan
+    $a = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
+    Set-ItemProperty -Path $a -Name "HideFileExt" -Value 0 -Type DWord
+    Set-ItemProperty -Path $a -Name "LaunchTo" -Value 1 -Type DWord
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Start-Sleep 2
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+
+    Write-Host "Done." -ForegroundColor Green
+}
+</script>
+<script>
+const S=[
+["حدّث ويندوز أولاً","وصّل الشاحن والإنترنت، ثم كرر التحديث وإعادة التشغيل حتى لا يبقى شيء. افحص أيضاً «التحديثات الاختيارية» للتعريفات.",[["فتح صفحة التحديث","Start-Process ms-settings:windowsupdate"]]],
+["ثبّت تعريفات الشركة","افتح برنامج شركة جهازك (Lenovo Vantage أو MyASUS أو HP Support Assistant أو Dell SupportAssist) وحدّث التعريفات والـ BIOS مع بقاء الشاحن موصولاً. لكرت NVIDIA استخدم تطبيق NVIDIA."],
+["أنشئ نقطة استعادة","تعيدك إلى الوضع السليم إذا حدث خلل في الخطوات التالية.",[["إنشاء نقطة استعادة",'Enable-ComputerRestore -Drive "C:\\"\nCheckpoint-Computer -Description "Fresh setup" -RestorePointType MODIFY_SETTINGS']]],
+["السكربت الشامل","مأخوذ من كودك: يثبت مكتبات C++، ويُظهر أيقونات سطح المكتب وامتدادات الملفات.",[["السكربت الكامل",document.getElementById('full').textContent]]],
+["اختر برامجك","حدد ما تريده ثم اضغط الزر ليتكوّن الكود.","apps"],
+["الأمان","أبقِ Windows Security مفعّلاً، فلا تحتاج غالباً إلى مضاد فيروسات آخر. فعّل البصمة أو PIN، وفعّل التحقق بخطوتين لحساب Microsoft.",[["فحص الحماية والتشفير","Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled\nmanage-bde -status C:"]]],
+["احفظ مفتاح BitLocker","إذا كان القرص مشفّراً فاحفظ مفتاح الاسترداد خارج اللابتوب (ستجده غالباً في account.microsoft.com/devices/recoverykey). بدونه قد تفقد ملفاتك."],
+["النسخ الاحتياطي","فعّل OneDrive للملفات المهمة أو انسخها دورياً إلى قرص خارجي. وفعّل «العثور على جهازي» من الإعدادات."],
+["افحص البطارية والجهاز","جرّب الكاميرا والصوت والمنافذ ولوحة المفاتيح والشاشة خلال فترة الإرجاع.",[["تقرير البطارية",'powercfg /batteryreport /output "$env:USERPROFILE\\battery.html"\nStart-Process "$env:USERPROFILE\\battery.html"']]],
+["نظّف البرامج الزائدة","من الإعدادات ← التطبيقات، احذف النسخ التجريبية التي لا تحتاجها، وأوقف برامج بدء التشغيل غير الضرورية. لا تحذف التعريفات.",[["تحديث كل البرامج","winget upgrade --all --accept-package-agreements --accept-source-agreements"]]],
+["إضافات المتصفح","uBlock Origin Lite لحجب الإعلانات، وDark Reader للوضع الداكن في المواقع. افتح كل رابط واضغط «الحصول»، ثم احذف AdBlocker Ultimate حتى لا يعمل مانعان معاً.","ext"],
+["تسريع الجهاز المتوسط والضعيف","عطّل ما لا تحتاجه من برامج بدء التشغيل، واختر وضع الطاقة «أفضل أداء» عند توصيل الشاحن، وفعّل «علامات التبويب النائمة» في إعدادات Edge، وقلّل عدد الإضافات.",[["فحص مواصفات الجهاز","Get-CimInstance Win32_ComputerSystem | Select-Object Model, @{n='RAM_GB';e={[math]::Round($_.TotalPhysicalMemory/1GB)}}\nGet-CimInstance Win32_Processor | Select-Object Name\nGet-PhysicalDisk | Select-Object FriendlyName, MediaType"],["برامج بدء التشغيل","Start-Process ms-settings:startupapps"],["إيقاف الشفافية","Set-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' EnableTransparency 0"],["تقليل المؤثرات البصرية","SystemPropertiesPerformance.exe"],["تنظيف التخزين","Start-Process ms-settings:storagesense"]]]
+];
+const A=[["Chrome","Google.Chrome"],["Firefox","Mozilla.Firefox"],["VLC","VideoLAN.VLC"],["7-Zip","7zip.7zip"],["LibreOffice","TheDocumentFoundation.LibreOffice"],["WhatsApp","9NKSQGP7F2NH","msstore"],["Telegram","Telegram.TelegramDesktop"],["Zoom","Zoom.Zoom"],["Discord","Discord.Discord"],["Bitwarden (كلمات السر)","Bitwarden.Bitwarden"],["PowerToys","Microsoft.PowerToys"],["VS Code","Microsoft.VisualStudioCode"],["Git","Git.Git"],["Steam","Valve.Steam"]];
+let done={};try{done=JSON.parse(localStorage.getItem('done'))||{}}catch(e){}
+const el=(t,x,p)=>{const e=document.createElement(t);if(x)e.textContent=x;if(p)p.append(e);return e};
+function update(){const n=S.filter((_,i)=>done[i]).length;bar.value=n/S.length;count.textContent=`أنجزت ${n} من ${S.length}`}
+function codeBox(p,code){const w=el('div','',p),c=el('button','نسخ الكود',w),pre=el('pre',code,w);
+c.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent);c.textContent='تم النسخ'}catch(e){getSelection().selectAllChildren(pre);c.textContent='حُدد الكود، اضغط Ctrl+C'}setTimeout(()=>c.textContent='نسخ الكود',2500)};return[w,pre,c]}
+S.forEach(([t,d,codes],i)=>{const s=el('section','',steps),h=el('label','',s);h.className='h';
+const k=el('input','',h);k.type='checkbox';k.checked=!!done[i];el('h2',`${i+1}. ${t}`,h);el('p',d,s);
+k.onchange=()=>{done[i]=k.checked;try{localStorage.setItem('done',JSON.stringify(done))}catch(e){}update()};
+if(codes==='apps'){const g=el('div','',s);g.className='apps';
+const boxes=A.map(a=>{const l=el('label','',g),x=el('input','',l);x.type='checkbox';l.append(' '+a[0]);return x});
+const b=el('button','أنشئ كود التثبيت',s),m=el('p','',s),[w,pre]=codeBox(s,'');w.hidden=true;
+const make=()=>{const c=A.filter((_,j)=>boxes[j].checked).map(a=>`winget install --id ${a[1]} --exact --source ${a[2]||'winget'} --accept-package-agreements --accept-source-agreements`);pre.textContent=c.join('\n');w.hidden=!c.length;m.textContent=c.length?'':'اختر برنامجاً واحداً على الأقل.'};
+b.onclick=make;g.onchange=()=>{if(!w.hidden)make()}}
+else if(codes==='ext'){[['فتح uBlock Origin Lite','detail/ublock-origin-lite/cimighlppcgcoapaliogpjjdehbnofhn'],['البحث عن Dark Reader','search/Dark%20Reader']].forEach(([n,u])=>{const l=el('a',n,el('p','',s));l.href='https://microsoftedge.microsoft.com/addons/'+u;l.target='_blank';l.rel='noopener';l.style.color='var(--acc)'})}
+else(codes||[]).forEach(([n,code])=>{const b=el('button',n,s),[w]=codeBox(s,code);w.hidden=true;b.onclick=()=>w.hidden=!w.hidden})});
+update();
+</script>
+</body>
+</html>
